@@ -1,22 +1,34 @@
+import java.util.Objects;
+
 public class ServicioRecepcionMp {
+
     private final ValidadorRecepcionMp validador;
     private final NotificadorRecepcion notificador;
 
     public ServicioRecepcionMp(ValidadorRecepcionMp validador, NotificadorRecepcion notificador) {
-        this.validador = validador;
-        this.notificador = notificador;
+        this.validador = Objects.requireNonNull(validador, "validador no puede ser nulo");
+        this.notificador = Objects.requireNonNull(notificador, "notificador no puede ser nulo");
     }
 
-    /**
-     * TODO 2: Registrar el lote controlando excepciones especificas.
-     * - Invocar validador.validar(detalle) dentro de un bloque try.
-     * - Si es valido: agregar detalle a recepcion, notificar con notificador.notificar(...)
-     *   y retornar true.
-     * - Capturar por separado PesoFueraDeRangoException y DatosRecepcionInvalidosException
-     *   (sin catch vacio ni catch generico Exception), informar en una linea y retornar false.
-     */
     public boolean registrarLote(Recepcion recepcion, RecepcionDetalle detalle) {
-        // TODO 2: Implemente aqui el control estructurado de excepciones y registro.
-        return false;
+        if (recepcion == null) {
+            notificador.notificarError(null, "La recepción no puede ser nula.");
+            return false;
+        }
+
+        try {
+            validador.validar(detalle);
+            recepcion.agregarDetalle(detalle);
+            return true;
+        } catch (PesoFueraDeRangoException excepcionPeso) {
+            notificador.notificarError(recepcion, "Peso fuera de rango: " + excepcionPeso.getMessage());
+            return false;
+        } catch (DatosRecepcionInvalidosException excepcionDatos) {
+            notificador.notificarError(recepcion, "Datos de recepción inválidos: " + excepcionDatos.getMessage());
+            return false;
+        } catch (RecepcionMpException excepcionRecepcion) {
+            notificador.notificarError(recepcion, "Error en recepción: " + excepcionRecepcion.getMessage());
+            return false;
+        }
     }
 }
